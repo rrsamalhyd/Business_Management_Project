@@ -18,7 +18,7 @@
 				<strong style="font-size: 16px;margin-bottom: 0px;">BUSINESS</strong>
 				<h2>For <span style="color:green;">Admins</span></h2>
 
-				<form action="" th:action="@{/adminLogin}">
+				<form action="" th:action="@{/adminLogin}" method="post">
 					<b>Email :</b>
 					<input type="email" name="email" placeholder="Enter email..." class="email"> <br />
 
@@ -32,7 +32,7 @@
 		<div class="user">
 			<div class="content">
 				<h2> For <span style="color:green;">Users</span></h2>
-				<form action="" th:action="@{/userlogin}" class="form">
+				<form action="" th:action="@{/userlogin}" method="post" class="form">
 					<b>Email :</b>
 					<input type="email" name="userEmail" placeholder="Enter email">
 					<!--		th:classappend="${#fields.hasErrors('userEmail')?'emailError':''}">-->

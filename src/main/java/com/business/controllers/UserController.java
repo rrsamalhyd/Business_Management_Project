@@ -24,14 +24,14 @@ public class UserController
 		return "redirect:/admin/services";
 	}
 
-	@GetMapping("/updatingUser/{id}")
+	@PostMapping("/updatingUser/{id}")
 	public String updateUser(@ModelAttribute User user, @PathVariable("id") int id)
 	{
 		this.services.updateUser(user, id);
 		return "redirect:/admin/services";
 	}
 
-	@GetMapping("/deleteUser/{id}")
+	@PostMapping("/deleteUser/{id}")
 	public String deleteUser(@PathVariable("id" )int id)
 	{
 		this.services.deleteUser(id);

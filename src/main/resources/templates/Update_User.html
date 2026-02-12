@@ -9,7 +9,7 @@
 	<a href="/services"> Back to Services</a>
 	<div class="updateUser">
 		<h3 style="color: red;"> UPDATE EXISTING USER/CUSTOMER </h3>
-		<form  action=""  th:action="@{'/updatingUser/'+${user.u_id}}"    th:object="${user}">
+		<form action="" th:action="@{'/updatingUser/'+${user.u_id}}" th:object="${user}" method="post">
 			User_Id :
 			<input  type="hidden" name="uid" th:value="${user.u_id}" th:text="${user.u_id}"/><br />
 			User_Name :

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 import com.business.entities.Admin;
 import com.business.repositories.AdminRepository;
@@ -13,51 +14,73 @@ public class AdminServices
 {
 	@Autowired
 	private AdminRepository adminRepository;
-	
-	//Get All Admins
+
+	@Autowired
+	private BCryptPasswordEncoder passwordEncoder;
+
 	public List<Admin>getAll()
 	{
 		 List<Admin> admins = (List<Admin>)this.adminRepository.findAll();
 		 return admins;
 	}
-	//Get Single Admin
+
 	public Admin getAdmin(int id)
 	{
 		Optional<Admin> optional = this.adminRepository.findById(id);
-		Admin admin=optional.get();
-		return admin;
+		if(optional.isPresent())
+		{
+			return optional.get();
+		}
+		return null;
 	}
-//Update Admin
+
 	public void update(Admin admin ,int id)
 	{
-		for (Admin ad : getAll()) 
+		Optional<Admin> optional = this.adminRepository.findById(id);
+		if(optional.isPresent())
 		{
-			if(ad.getAdminId()==id)
+			admin.setAdminId(id);
+			if(admin.getAdminPassword() != null && !admin.getAdminPassword().isEmpty())
 			{
-				this.adminRepository.save(admin);
+				admin.setAdminPassword(passwordEncoder.encode(admin.getAdminPassword()));
 			}
+			else
+			{
+				admin.setAdminPassword(optional.get().getAdminPassword());
+			}
+			this.adminRepository.save(admin);
 		}
 	}
-	
-	//delete User
+
 	public void delete(int id)
 	{
 		this.adminRepository.deleteById(id);
 	}
-	
-	//add Admin
+
 	public void addAdmin(Admin admin)
 	{
+		if(admin.getAdminPassword() != null && !admin.getAdminPassword().isEmpty())
+		{
+			admin.setAdminPassword(passwordEncoder.encode(admin.getAdminPassword()));
+		}
 		this.adminRepository.save(admin);
 	}
-	
-	//Validating Admin login
+
 	public boolean validateAdminCredentials(String email,String password)
 	{
 		Admin admin=adminRepository.findByAdminEmail(email);
-		if(admin!=null && admin.getAdminPassword().equals(password))
+		if(admin != null && admin.getAdminPassword() != null)
 		{
-			return true;
+			if(passwordEncoder.matches(password, admin.getAdminPassword()))
+			{
+				return true;
+			}
+			if(admin.getAdminPassword().equals(password))
+			{
+				admin.setAdminPassword(passwordEncoder.encode(password));
+				adminRepository.save(admin);
+				return true;
+			}
 		}
 		return false;
 	}

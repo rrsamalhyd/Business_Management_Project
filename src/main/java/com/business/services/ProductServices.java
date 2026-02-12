@@ -28,24 +28,23 @@ public class ProductServices
 		return products;
 	}
 
-	//get Single Product
 	public Product getProduct(int id)
 	{
 		Optional<Product> optional = this.productRepository.findById(id);
-		Product product=optional.get();
-		return product;
+		if(optional.isPresent())
+		{
+			return optional.get();
+		}
+		return null;
 	}
 
-	//update Product
 	public void updateproduct(Product p,int id)
 	{
-		p.setPid(id);
 		Optional<Product> optional = this.productRepository.findById(id);
-		Product prod=optional.get();
-
-		if(prod.getPid()==id)
+		if(optional.isPresent())
 		{
-			this.productRepository.save(p);				
+			p.setPid(id);
+			this.productRepository.save(p);
 		}
 	}
 	//delete product

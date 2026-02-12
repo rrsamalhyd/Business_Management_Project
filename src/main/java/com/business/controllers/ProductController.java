@@ -29,16 +29,14 @@ public class ProductController
 		return "redirect:/admin/services";
 	}
 
-	//	UpdateProduct
-	@GetMapping("/updatingProduct/{productId}")
+	@PostMapping("/updatingProduct/{productId}")
 	public String updateProduct(@ModelAttribute Product product,@PathVariable("productId") int id)
 	{
-
 		this.productServices.updateproduct(product, id);
 		return "redirect:/admin/services";
 	}
-	//DeleteProduct
-	@GetMapping("/deleteProduct/{productId}")
+
+	@PostMapping("/deleteProduct/{productId}")
 	public String delete(@PathVariable("productId") int id)
 	{
 		this.productServices.deleteProduct(id);

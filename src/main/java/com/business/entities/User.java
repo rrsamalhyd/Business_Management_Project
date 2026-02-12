@@ -2,9 +2,6 @@ package com.business.entities;
 
 import java.util.List;
 
-import org.hibernate.annotations.Cascade;
-import org.springframework.beans.factory.annotation.Value;
-
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -68,8 +65,8 @@ public class User
 	}
 	@Override
 	public String toString() {
-		return "User [u_id=" + u_id + ", uname=" + uname + ", uemail=" + uemail + ", upassword=" + upassword
-				+ ", unumber=" + unumber + ", orders=" + orders + "]";
+				return "User [u_id=" + u_id + ", uname=" + uname + ", uemail=" + uemail
+						+ ", unumber=" + unumber + "]";
 	}
 	
 

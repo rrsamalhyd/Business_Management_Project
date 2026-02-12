@@ -4,71 +4,90 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
-import com.business.entities.Admin;
 import com.business.entities.User;
 import com.business.repositories.UserRepository;
+
 @Component
 public class UserServices 
 {
 	@Autowired
 	private UserRepository userRepository;
-		
-	//Get All Users
+
+	@Autowired
+	private BCryptPasswordEncoder passwordEncoder;
+
 	public List<User> getAllUser()
 	{
 		List<User> users = (List<User>) this.userRepository.findAll();
 		return users;
 	}
-	
-	//Get Single User
+
 	public User getUser(int id)
 	{
 		Optional<User> optional = this.userRepository.findById(id);
-		User user = optional.get();
-		return user;
+		if(optional.isPresent())
+		{
+			return optional.get();
+		}
+		return null;
 	}
-	
-	//Get Single User By Email
+
 	public User getUserByEmail(String email)
 	{
-	 User user=	this.userRepository.findUserByUemail(email);
-	 return user;
+		return this.userRepository.findUserByUemail(email);
 	}
-	
-	//Update
+
 	public void updateUser(User user,int id)
 	{
-		user.setU_id(id);
-		 this.userRepository.save(user);
+		Optional<User> optional = this.userRepository.findById(id);
+		if(optional.isPresent())
+		{
+			user.setU_id(id);
+			if(user.getUpassword() != null && !user.getUpassword().isEmpty())
+			{
+				user.setUpassword(passwordEncoder.encode(user.getUpassword()));
+			}
+			else
+			{
+				user.setUpassword(optional.get().getUpassword());
+			}
+			this.userRepository.save(user);
+		}
 	}
-	
-	//delete single User
+
 	public void deleteUser(int id)
 	{
 		this.userRepository.deleteById(id);
 	}
 
-	//Add User
 	public void addUser(User user)
 	{
-	this.userRepository.save(user);
+		if(user.getUpassword() != null && !user.getUpassword().isEmpty())
+		{
+			user.setUpassword(passwordEncoder.encode(user.getUpassword()));
+		}
+		this.userRepository.save(user);
 	}
-	
+
 	public boolean validateLoginCredentials(String email,String password)
 	{
-		List<User> users = (List<User>) this.userRepository.findAll();
-		for(User u:users)
+		User user = this.userRepository.findUserByUemail(email);
+		if(user != null && user.getUpassword() != null)
 		{
-		if(u!=null && u.getUpassword().equals(password) && u.getUemail().equals(email))
-		{
-			return true;
-		}
+			if(passwordEncoder.matches(password, user.getUpassword()))
+			{
+				return true;
+			}
+			if(user.getUpassword().equals(password))
+			{
+				user.setUpassword(passwordEncoder.encode(password));
+				userRepository.save(user);
+				return true;
+			}
 		}
 		return false;
 	}
-	
-	
-
 }

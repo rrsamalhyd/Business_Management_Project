@@ -1,14 +1,11 @@
 package com.business.controllers;
 
-import java.security.Principal;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,7 +24,7 @@ import com.business.services.OrderServices;
 import com.business.services.ProductServices;
 import com.business.services.UserServices;
 
-import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class AdminController {
@@ -40,35 +37,32 @@ public class AdminController {
 	@Autowired
 	private OrderServices orderServices;
 
-	private String email;
-	private User user;
-
-	// Validating login 
-	@GetMapping("/adminLogin")
-	public String  getAllData(  @ModelAttribute("adminLogin") AdminLogin login, Model model)
+	@PostMapping("/adminLogin")
+	public String getAllData(@ModelAttribute("adminLogin") AdminLogin login, Model model, HttpSession session)
 	{
 		String email=login.getEmail();
 		String password=login.getPassword();
 		if(adminServices.validateAdminCredentials(email, password))
 		{
+			session.setAttribute("adminEmail", email);
 			return "redirect:/admin/services";
 		}
 		else {
 			model.addAttribute("error", "Invalid email or password");
 			return "Login";
 		}
-
 	}
 
-	@GetMapping("/userlogin")
-	public String userLogin( @ModelAttribute("userLogin") UserLogin login,Model model)
+	@PostMapping("/userlogin")
+	public String userLogin(@ModelAttribute("userLogin") UserLogin login, Model model, HttpSession session)
 	{
-
-		email=login.getUserEmail();
+		String email=login.getUserEmail();
 		String password=login.getUserPassword();
 		if(services.validateLoginCredentials(email, password))
 		{
-			user = this.services.getUserByEmail(email);
+			User user = this.services.getUserByEmail(email);
+			session.setAttribute("userEmail", email);
+			session.setAttribute("userId", user.getU_id());
 			List<Orders> orders = this.orderServices.getOrdersForUser(user);
 			model.addAttribute("orders", orders);
 			model.addAttribute("name", user.getUname());
@@ -79,13 +73,17 @@ public class AdminController {
 			model.addAttribute("error2", "Invalid email or password");
 			return "Login";
 		}
-
 	}
-	//Searching Product By Name
-	@PostMapping("/product/search")
-	public String seachHandler(@RequestParam("productName") String name,Model model)
-	{
 
+	@PostMapping("/product/search")
+	public String seachHandler(@RequestParam("productName") String name, Model model, HttpSession session)
+	{
+		String email = (String) session.getAttribute("userEmail");
+		if(email == null)
+		{
+			return "redirect:/login";
+		}
+		User user = this.services.getUserByEmail(email);
 		Product product=this.productServices.getProductByName(name);
 		if(product==null)
 		{
@@ -93,19 +91,23 @@ public class AdminController {
 			model.addAttribute("product", product);
 			List<Orders> orders = this.orderServices.getOrdersForUser(user);
 			model.addAttribute("orders", orders);
+			model.addAttribute("name", user.getUname());
 			return "BuyProduct";
 		}
 		List<Orders> orders = this.orderServices.getOrdersForUser(user);
 		model.addAttribute("orders", orders);
 		model.addAttribute("product", product);
+		model.addAttribute("name", user.getUname());
 		return "BuyProduct";
-
 	}
 
-	//Providing services 
 	@GetMapping("/admin/services")
-	public String returnBack(Model model)
+	public String returnBack(Model model, HttpSession session)
 	{
+		if(session.getAttribute("adminEmail") == null)
+		{
+			return "redirect:/login";
+		}
 		List<User> users= this.services.getAllUser();
 		List<Admin>admins=this.adminServices.getAll(); 
 		List<Product>products=this.productServices.getAllProducts();
@@ -114,28 +116,22 @@ public class AdminController {
 		model.addAttribute("admins", admins);
 		model.addAttribute("products", products);
 		model.addAttribute("orders", orders);
-
 		return "Admin_Page";
 	}
 
-	//Invoking addAdmin Page
 	@GetMapping("/addAdmin")
 	public String addAdminPage()
 	{
 		return "Add_Admin";
 	}
 
-	//Handling AddAdmin
-	@PostMapping("addingAdmin")
-	public String addAdmin( @ModelAttribute Admin admin)
+	@PostMapping("/addingAdmin")
+	public String addAdmin(@ModelAttribute Admin admin)
 	{
-
 		this.adminServices.addAdmin(admin);
 		return "redirect:/admin/services";
-
 	}
 
-	//invoking updateAdmin Page
 	@GetMapping("/updateAdmin/{adminId}")
 	public String update(@PathVariable("adminId") int id,Model model)
 	{
@@ -144,47 +140,40 @@ public class AdminController {
 		return "Update_Admin";
 	}
 
-	//Handling Update Page
-	@GetMapping("/updatingAdmin/{id}")
+	@PostMapping("/updatingAdmin/{id}")
 	public String updateAdmin(@ModelAttribute Admin admin,@PathVariable("id") int id)
 	{
 		this.adminServices.update(admin, id);
 		return "redirect:/admin/services";
 	}
 
-	//IHandling delete operation
-	@GetMapping("/deleteAdmin/{id}")
+	@PostMapping("/deleteAdmin/{id}")
 	public String deleteAdmin(@PathVariable("id") int id)
 	{
 		this.adminServices.delete(id);
 		return "redirect:/admin/services";
 	}
 
-	//Invoking AddProduct Page
 	@GetMapping("/addProduct")
 	public String addProduct()
 	{
 		return "Add_Product";
 	}
 
-	//Invoking Update Product Page
 	@GetMapping("/updateProduct/{productId}")
 	public String updateProduct(@PathVariable("productId") int id,Model model)
 	{
 		Product product=this.productServices.getProduct(id);
-		System.out.println(product);
 		model.addAttribute("product", product);
 		return "Update_Product";
 	}
 
-	//Invoking AddUser Page
 	@GetMapping("/addUser")
 	public String addUser()
 	{
 		return "Add_User";
 	}
 
-	//Invoking UpdateUser Page
 	@GetMapping("/updateUser/{userId}")
 	public String updateUserPage(@PathVariable("userId") int id,Model model)
 	{
@@ -192,11 +181,17 @@ public class AdminController {
 		model.addAttribute("user", user);
 		return "Update_User";
 	}
-	//Placing  Order
+
 	@PostMapping("/product/order")
-	public String orderHandler(@ModelAttribute() Orders order,Model model)
+	public String orderHandler(@ModelAttribute() Orders order, Model model, HttpSession session)
 	{
-		double  totalAmount = Logic.countTotal(order.getoPrice(),order.getoQuantity());
+		String email = (String) session.getAttribute("userEmail");
+		if(email == null)
+		{
+			return "redirect:/login";
+		}
+		User user = this.services.getUserByEmail(email);
+		double totalAmount = Logic.countTotal(order.getoPrice(),order.getoQuantity());
 		order.setTotalAmmout(totalAmount);
 		order.setUser(user);
 		Date d=new Date();
@@ -207,11 +202,17 @@ public class AdminController {
 	}
 
 	@GetMapping("/product/back")
-	public String back(Model model)
+	public String back(Model model, HttpSession session)
 	{
+		String email = (String) session.getAttribute("userEmail");
+		if(email == null)
+		{
+			return "redirect:/login";
+		}
+		User user = this.services.getUserByEmail(email);
 		List<Orders> orders = this.orderServices.getOrdersForUser(user);
 		model.addAttribute("orders", orders);
+		model.addAttribute("name", user.getUname());
 		return "BuyProduct";
 	}
-
 }
